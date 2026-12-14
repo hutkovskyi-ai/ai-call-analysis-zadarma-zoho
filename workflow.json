@@ -1,0 +1,1151 @@
+{
+  "name": "Zadarma Calls – AI Analysis to Zoho + Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "GET",
+        "path": "zadarma-call",
+        "authentication": "none",
+        "responseMode": "responseNode",
+        "webhookNotice": "",
+        "options": {}
+      },
+      "id": "5cf97177-58c7-4bee-9de5-4b65503a1c0d",
+      "name": "Zadarma URL Check (GET)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "enableResponseOutput": false,
+        "generalNotice": "",
+        "respondWith": "text",
+        "webhookNotice": "",
+        "responseBody": "={{ $json.query.zd_echo || \"\" }}",
+        "contentTypeNotice": "",
+        "options": {}
+      },
+      "id": "88c38e88-a24e-4804-8a80-0630d1e607b4",
+      "name": "Return zd_echo",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "multipleMethods": false,
+        "httpMethod": "POST",
+        "path": "zadarma-call",
+        "authentication": "none",
+        "responseMode": "onReceived",
+        "contentTypeNotice": "",
+        "options": {}
+      },
+      "id": "6c1a62a3-94cb-46bc-b3e7-b1fd68f87570",
+      "name": "Zadarma Call Event (POST)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ [\"NOTIFY_END\",\"NOTIFY_OUT_END\"].includes($json.body.event) && String($json.body.is_recorded) === \"1\" && Number($json.body.duration) >= 5 && ($json.body.disposition || \"answered\") === \"answered\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "id": "7b06d765-16cd-4033-b6a4-e7b3f1ae44fd",
+      "name": "Only Answered Recorded Calls",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ev",
+              "name": "event",
+              "value": "={{ $json.body.event }}",
+              "type": "string"
+            },
+            {
+              "id": "dir",
+              "name": "direction",
+              "value": "={{ $json.body.event === \"NOTIFY_OUT_END\" ? \"outgoing\" : \"incoming\" }}",
+              "type": "string"
+            },
+            {
+              "id": "ph",
+              "name": "client_phone",
+              "value": "={{ String($json.body.event === \"NOTIFY_OUT_END\" ? $json.body.destination : $json.body.caller_id).replace(/\\D/g, \"\") }}",
+              "type": "string"
+            },
+            {
+              "id": "int",
+              "name": "internal",
+              "value": "={{ $json.body.internal || \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "dur",
+              "name": "duration",
+              "value": "={{ Number($json.body.duration) }}",
+              "type": "number"
+            },
+            {
+              "id": "rec",
+              "name": "call_id_with_rec",
+              "value": "={{ $json.body.call_id_with_rec }}",
+              "type": "string"
+            },
+            {
+              "id": "pbx",
+              "name": "pbx_call_id",
+              "value": "={{ $json.body.pbx_call_id }}",
+              "type": "string"
+            },
+            {
+              "id": "st",
+              "name": "call_start",
+              "value": "={{ $json.body.call_start || $now.toFormat(\"yyyy-MM-dd HH:mm:ss\") }}",
+              "type": "string"
+            },
+            {
+              "id": "api",
+              "name": "api_domain",
+              "value": "https://www.zohoapis.eu",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "8a363dc5-aefd-4c76-a4d4-666fd85e9a96",
+      "name": "Normalize Call",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 60,
+        "unit": "seconds"
+      },
+      "id": "1d62ceb4-39a4-4eef-9aed-c22ba6d10a00",
+      "name": "Wait For Recording",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "zk",
+              "name": "zadarma_key",
+              "value": "YOUR_VALUE",
+              "type": "string"
+            },
+            {
+              "id": "zs",
+              "name": "zadarma_secret",
+              "value": "YOUR_VALUE",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "include": "all",
+        "options": {}
+      },
+      "id": "97677afa-1619-4210-8f70-4f7381815bc3",
+      "name": "Zadarma Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "function utf8Bytes(s){return Array.from(Buffer.from(s,'utf8'));}\nfunction sha1(bytes){\n  const ml=bytes.length*8; const b=bytes.slice(); b.push(0x80);\n  while((b.length%64)!==56) b.push(0);\n  for(let i=7;i>=0;i--) b.push(Math.floor(ml/Math.pow(2,8*i))&0xff);\n  let h0=0x67452301,h1=0xEFCDAB89,h2=0x98BADCFE,h3=0x10325476,h4=0xC3D2E1F0;\n  const w=new Array(80); const rol=(x,n)=>(x<<n)|(x>>>(32-n));\n  for(let i=0;i<b.length;i+=64){\n    for(let j=0;j<16;j++) w[j]=(b[i+4*j]<<24)|(b[i+4*j+1]<<16)|(b[i+4*j+2]<<8)|b[i+4*j+3];\n    for(let j=16;j<80;j++) w[j]=rol(w[j-3]^w[j-8]^w[j-14]^w[j-16],1);\n    let a=h0,bb=h1,c=h2,d=h3,e=h4;\n    for(let j=0;j<80;j++){\n      let f,k;\n      if(j<20){f=(bb&c)|(~bb&d);k=0x5A827999;} else if(j<40){f=bb^c^d;k=0x6ED9EBA1;} else if(j<60){f=(bb&c)|(bb&d)|(c&d);k=0x8F1BBCDC;} else {f=bb^c^d;k=0xCA62C1D6;}\n      const t=(rol(a,5)+f+e+k+w[j])|0; e=d; d=c; c=rol(bb,30); bb=a; a=t;\n    }\n    h0=(h0+a)|0;h1=(h1+bb)|0;h2=(h2+c)|0;h3=(h3+d)|0;h4=(h4+e)|0;\n  }\n  const out=[]; for(const h of [h0,h1,h2,h3,h4]) for(let i=3;i>=0;i--) out.push((h>>>(8*i))&0xff); return out;\n}\nfunction hmacSha1Hex(key,msg){\n  let k=utf8Bytes(key); if(k.length>64) k=sha1(k); while(k.length<64) k.push(0);\n  const ipad=k.map(x=>x^0x36), opad=k.map(x=>x^0x5c);\n  const inner=sha1(ipad.concat(utf8Bytes(msg)));\n  return sha1(opad.concat(inner)).map(x=>x.toString(16).padStart(2,'0')).join('');\n}\n\nfunction md5Hex(str){\n  const bytes=Array.from(Buffer.from(str,'utf8'));\n  const K=[],S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];\n  for(let i=0;i<64;i++) K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296)|0;\n  const ml=bytes.length*8; bytes.push(0x80); while(bytes.length%64!==56) bytes.push(0);\n  for(let i=0;i<8;i++) bytes.push(Math.floor(ml/Math.pow(2,8*i))&0xff);\n  let a0=0x67452301,b0=0xefcdab89|0,c0=0x98badcfe|0,d0=0x10325476;\n  for(let off=0;off<bytes.length;off+=64){\n    const M=[]; for(let j=0;j<16;j++) M[j]=bytes[off+4*j]|(bytes[off+4*j+1]<<8)|(bytes[off+4*j+2]<<16)|(bytes[off+4*j+3]<<24);\n    let A=a0,B=b0,C=c0,D=d0;\n    for(let i=0;i<64;i++){\n      let F,g;\n      if(i<16){F=(B&C)|(~B&D);g=i;} else if(i<32){F=(D&B)|(~D&C);g=(5*i+1)%16;} else if(i<48){F=B^C^D;g=(3*i+5)%16;} else {F=C^(B|~D);g=(7*i)%16;}\n      F=(F+A+K[i]+M[g])|0; A=D; D=C; C=B; B=(B+((F<<S[i])|(F>>>(32-S[i]))))|0;\n    }\n    a0=(a0+A)|0;b0=(b0+B)|0;c0=(c0+C)|0;d0=(d0+D)|0;\n  }\n  return [a0,b0,c0,d0].map(v=>{let s='';for(let i=0;i<4;i++) s+=((v>>>(8*i))&0xff).toString(16).padStart(2,'0');return s;}).join('');\n}\n\n\nconst cfg = $input.first().json;\nif (!cfg.zadarma_key || !cfg.zadarma_secret || String(cfg.zadarma_key).startsWith('PASTE_')) {\n  throw new Error('Fill zadarma_key and zadarma_secret in the \"Zadarma Config\" node');\n}\nconst method = '/v1/pbx/record/request/';\nconst paramsStr = 'call_id=' + encodeURIComponent(cfg.call_id_with_rec).replace(/%20/g, '+') + '&lifetime=3600';\nconst signHex = hmacSha1Hex(String(cfg.zadarma_secret), method + paramsStr + md5Hex(paramsStr));\nconst signature = Buffer.from(signHex, 'utf8').toString('base64');\nreturn [{ json: { record_url: 'https://api.zadarma.com' + method + '?' + paramsStr, authorization: cfg.zadarma_key + ':' + signature } }];\n",
+        "notice": ""
+      },
+      "id": "681e18a3-6a9a-46d6-806c-ff1901261a41",
+      "name": "Sign Zadarma API Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "curlImport": "",
+        "method": "GET",
+        "url": "={{ $json.record_url }}",
+        "authentication": "none",
+        "provideSslCertificates": false,
+        "sendQuery": false,
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $json.authorization }}"
+            }
+          ]
+        },
+        "sendBody": false,
+        "options": {},
+        "infoMessage": ""
+      },
+      "id": "1c9326f0-ea3b-47a2-bf6b-a2d5f41fda36",
+      "name": "Get Recording Link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1328,
+        304
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "sourceType": "url",
+        "audioUrl": "={{ $json.link || ($json.links && $json.links[0]) }}",
+        "model": "nova-2",
+        "options": {
+          "diarize": true,
+          "language": "uk",
+          "punctuate": true,
+          "smart_format": true
+        },
+        "appendMetadata": false,
+        "outputFormat": "full"
+      },
+      "id": "e48a29e0-274c-477a-8108-1565fbd1d3cf",
+      "name": "Deepgram Transcribe (uk)",
+      "type": "n8n-nodes-deepgram.deepgramTranscriber",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        304
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "deepgramApi": {
+          "id": "",
+          "name": "Deepgram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const j = $input.first().json;\nconst dg = j.deepgramTranscription || j;\nconst alt = dg.results?.channels?.[0]?.alternatives?.[0] || {};\nconst text = String(alt.paragraphs?.transcript || alt.transcript || j.transcript || '').trim();\nreturn [{ json: { transcript: text, transcript_chars: text.length, confidence: alt.confidence ?? null, audio_seconds: dg.metadata?.duration ?? null } }];",
+        "notice": ""
+      },
+      "id": "508c30d6-b0f7-4ff3-853b-31c1bcad28f8",
+      "name": "Build Transcript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.transcript_chars }}",
+              "rightValue": 20,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "id": "76c8b2e1-2a66-42a0-b79f-3b60370ee667",
+      "name": "Has Speech?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        1984,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const store = $getWorkflowStaticData('global');\nconst valid = !!store.zohoAccessToken && store.zohoTokenExpiresAt && (store.zohoTokenExpiresAt - Date.now()) > 5 * 60 * 1000;\nreturn [{ json: { token_valid: valid, access_token: valid ? store.zohoAccessToken : '' } }];",
+        "notice": ""
+      },
+      "id": "22f24285-1889-4c5d-8ad9-1524e53f0096",
+      "name": "Check Token Cache",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2208,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.token_valid }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "id": "9dd09159-03c6-4068-8d7c-df14fc031e99",
+      "name": "Token Still Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2432,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "tok",
+              "name": "access_token",
+              "value": "={{ $('Save Token To Cache').isExecuted ? $('Save Token To Cache').first().json.access_token : $('Check Token Cache').first().json.access_token }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "be93e7cf-92a1-4ab7-8aae-06d66fbb8880",
+      "name": "Use Zoho Token",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3088,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "curlImport": "",
+        "method": "POST",
+        "url": "https://accounts.zoho.eu/oauth/v2/token",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "provideSslCertificates": false,
+        "sendQuery": false,
+        "sendHeaders": false,
+        "sendBody": false,
+        "options": {},
+        "infoMessage": ""
+      },
+      "id": "d3c319f9-387b-420b-9aab-937e4a7d00c2",
+      "name": "Refresh Zoho Access Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2640,
+        432
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "",
+          "name": "Zoho Self Client (refresh)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const r = $input.first().json;\nif (!r.access_token) { throw new Error('Zoho token refresh failed: ' + JSON.stringify(r)); }\nconst store = $getWorkflowStaticData('global');\nstore.zohoAccessToken = r.access_token;\nstore.zohoTokenExpiresAt = Date.now() + (Number(r.expires_in) || 3600) * 1000;\nreturn [{ json: { token_valid: true, access_token: r.access_token } }];",
+        "notice": ""
+      },
+      "id": "3e3709c7-5c45-4f79-a6e4-42f12ed7e617",
+      "name": "Save Token To Cache",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2864,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "curlImport": "",
+        "method": "GET",
+        "url": "={{ $('Normalize Call').first().json.api_domain }}/crm/v8/Leads?fields=id,First_Name,Last_Name,Phone,Mobile&per_page=200&sort_by=Modified_Time&sort_order=desc",
+        "authentication": "none",
+        "provideSslCertificates": false,
+        "sendQuery": false,
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Zoho-oauthtoken {{ $json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": false,
+        "options": {},
+        "infoMessage": ""
+      },
+      "id": "92a428b4-f36d-4967-a075-b16e1e05fc6c",
+      "name": "Get Recent Leads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3312,
+        304
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const call = $('Normalize Call').first().json;\nconst digits = s => String(s || '').replace(/\\D/g, '');\nconst target = digits(call.client_phone);\nconst tail = target.slice(-9);\nconst rows = ($input.first().json.data) || [];\nlet match = null;\nif (tail.length >= 7) {\n  match = rows.find(r => [r.Phone, r.Mobile].some(p => { const d = digits(p); return d.length >= 7 && (d.endsWith(tail) || tail.endsWith(d.slice(-9))); }));\n}\nreturn [{ json: { lead_found: !!match, lead_id: match ? match.id : '', lead_name: match ? [match.First_Name, match.Last_Name].filter(Boolean).join(' ') : '', client_phone: target } }];\n",
+        "notice": ""
+      },
+      "id": "d15d148b-81f3-4580-909d-a35abf8edae6",
+      "name": "Match Lead By Phone",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.lead_found }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": false,
+        "options": {}
+      },
+      "id": "24d88771-70ac-46c8-90f8-eef2aaa05193",
+      "name": "Lead Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3744,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lid",
+              "name": "lead_id",
+              "value": "={{ $('Create Lead In Zoho').isExecuted ? $('Create Lead In Zoho').first().json.data[0].details.id : $('Match Lead By Phone').first().json.lead_id }}",
+              "type": "string"
+            },
+            {
+              "id": "lnm",
+              "name": "lead_name",
+              "value": "={{ $('Match Lead By Phone').first().json.lead_name }}",
+              "type": "string"
+            },
+            {
+              "id": "lph",
+              "name": "client_phone",
+              "value": "={{ $('Match Lead By Phone').first().json.client_phone }}",
+              "type": "string"
+            },
+            {
+              "id": "lcr",
+              "name": "lead_created",
+              "value": "={{ $('Create Lead In Zoho').isExecuted }}",
+              "type": "boolean"
+            },
+            {
+              "id": "trs",
+              "name": "transcript",
+              "value": "={{ $('Build Transcript').first().json.transcript }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "ffca7f57-98f6-41db-934a-8971b95b8829",
+      "name": "Lead Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4192,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "curlImport": "",
+        "method": "POST",
+        "url": "={{ $('Normalize Call').first().json.api_domain }}/crm/v8/Leads",
+        "authentication": "none",
+        "provideSslCertificates": false,
+        "sendQuery": false,
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Zoho-oauthtoken {{ $('Use Zoho Token').first().json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ data: [{ Last_Name: \"Дзвінок +\" + $json.client_phone, Phone: \"+\" + $json.client_phone, Description: \"Створено автоматично з дзвінка Zadarma\" }], trigger: [] }) }}",
+        "options": {},
+        "infoMessage": ""
+      },
+      "id": "d9f6c9c5-ac46-4025-a328-f8a4e41a1de1",
+      "name": "Create Lead In Zoho",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3968,
+        432
+      ],
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "notice": "",
+        "promptType": "define",
+        "text": "=Напрямок дзвінка: {{ $(\"Normalize Call\").first().json.direction === \"outgoing\" ? \"вихідний (дзвонив менеджер)\" : \"вхідний (дзвонив клієнт)\" }}\nТривалість: {{ $(\"Normalize Call\").first().json.duration }} с\nКлієнт у CRM: {{ $json.lead_name || \"новий контакт\" }}\n\nТранскрипт розмови (Speaker 0/1 — різні учасники):\n{{ $json.transcript }}",
+        "hasOutputParser": true,
+        "needsFallback": false,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "Ти — аналітик відділу продажів. Проаналізуй транскрипт телефонної розмови менеджера з клієнтом.\nПоверни:\n- score: ціле число 0-100 — наскільки перспективний клієнт (0 — немає шансів, 100 — готовий купувати). Враховуй інтерес, бюджет, терміни, повноваження приймати рішення.\n- sentiment: настрій клієнта — \"позитивний\", \"нейтральний\" або \"негативний\".\n- summary: 2-4 речення: хто клієнт, що хоче, до чого домовились (до 1500 символів).\n- next_action: один конкретний наступний крок для менеджера (до 250 символів).\n- objections: заперечення та сумніви клієнта; якщо немає — \"Не виявлено\" (до 1500 символів).\nПиши українською. Не вигадуй фактів, яких немає в розмові. Respond ONLY in valid JSON, without any additional text."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "98c53a17-2cf2-42f4-8692-3306d0c85866",
+      "name": "Claude Call Analysis",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        4432,
+        304
+      ],
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "notice": "",
+        "model": "anthropic/claude-sonnet-4.6",
+        "options": {
+          "maxTokens": 1000,
+          "temperature": 0.2
+        }
+      },
+      "id": "2c2f69f1-c49f-46db-8679-0122ea095ce6",
+      "name": "Claude (OpenRouter)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        4352,
+        528
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "id": "",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "notice": "",
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"score\": {\n      \"type\": \"integer\",\n      \"minimum\": 0,\n      \"maximum\": 100\n    },\n    \"sentiment\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"позитивний\",\n        \"нейтральний\",\n        \"негативний\"\n      ]\n    },\n    \"summary\": {\n      \"type\": \"string\"\n    },\n    \"next_action\": {\n      \"type\": \"string\"\n    },\n    \"objections\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"score\",\n    \"sentiment\",\n    \"summary\",\n    \"next_action\",\n    \"objections\"\n  ]\n}",
+        "autoFix": false
+      },
+      "id": "fcaf4073-4a38-446b-80e2-3864ef0a1cd7",
+      "name": "Call Analysis Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        4528,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "curlImport": "",
+        "method": "PUT",
+        "url": "={{ $('Normalize Call').first().json.api_domain }}/crm/v8/Leads/{{ $('Lead Context').first().json.lead_id }}",
+        "authentication": "none",
+        "provideSslCertificates": false,
+        "sendQuery": false,
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Zoho-oauthtoken {{ $('Use Zoho Token').first().json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ data: [{ AI_Lead_Score: Math.max(0, Math.min(100, Math.round(Number($json.output.score) || 0))), AI_Summary: String($json.output.summary || \"\").slice(0, 2000), AI_Next_Action: String($json.output.next_action || \"\").slice(0, 255), AI_Objections: String($json.output.objections || \"\").slice(0, 2000), AI_Last_Analysis_Date: $now.setZone(\"Europe/Rome\").toFormat(\"yyyy-MM-dd\") }], trigger: [] }) }}",
+        "options": {},
+        "infoMessage": ""
+      },
+      "id": "66d8dee6-61e4-4f0c-add6-63d4e532ff2f",
+      "name": "Write AI Fields To Lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4768,
+        144
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "curlImport": "",
+        "method": "POST",
+        "url": "={{ $('Normalize Call').first().json.api_domain }}/crm/v8/Leads/{{ $('Lead Context').first().json.lead_id }}/Notes",
+        "authentication": "none",
+        "provideSslCertificates": false,
+        "sendQuery": false,
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Zoho-oauthtoken {{ $('Use Zoho Token').first().json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ data: [{ Note_Title: \"Дзвінок \" + $(\"Normalize Call\").first().json.call_start + \" (\" + $(\"Normalize Call\").first().json.duration + \" с)\", Note_Content: (\"Резюме AI: \" + $json.output.summary + \"\\n\\nТранскрипт:\\n\" + $(\"Lead Context\").first().json.transcript).slice(0, 30000) }] }) }}",
+        "options": {},
+        "infoMessage": ""
+      },
+      "id": "158f960b-99ec-4618-9270-c2b5a6f24cf9",
+      "name": "Add Transcript Note",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4768,
+        304
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst ai = $input.first().json.output || {};\nconst call = $('Normalize Call').first().json;\nconst lead = $('Lead Context').first().json;\nconst mins = Math.floor(Number(call.duration) / 60), secs = Number(call.duration) % 60;\nconst emoji = ai.score >= 70 ? '🟢' : ai.score >= 40 ? '🟡' : '🔴';\nconst text = [\n  `📞 <b>Підсумок дзвінка</b> (${call.direction === 'outgoing' ? 'вихідний' : 'вхідний'}, ${mins}:${String(secs).padStart(2, '0')})`,\n  `👤 ${esc(lead.lead_name || 'Новий лід')} · +${esc(lead.client_phone)}${lead.lead_created ? ' <i>(створено новий лід)</i>' : ''}`,\n  `${emoji} <b>Оцінка:</b> ${ai.score}/100 · <b>Настрій:</b> ${esc(ai.sentiment)}`,\n  '',\n  `<b>Резюме:</b> ${esc(ai.summary)}`,\n  '',\n  `<b>Заперечення:</b> ${esc(ai.objections)}`,\n  '',\n  `👉 <b>Наступний крок:</b> ${esc(ai.next_action)}`,\n  '',\n  `<a href=\"https://crm.zoho.eu/crm/orgYOUR_ORG_ID/tab/Leads/${lead.lead_id}\">Відкрити ліда в Zoho CRM</a>`\n].join('\\n');\nreturn [{ json: { text: text.slice(0, 4000) } }];\n",
+        "notice": ""
+      },
+      "id": "8a359baa-efa4-41c5-b130-991b61995860",
+      "name": "Format Telegram Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4768,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_VALUE",
+        "text": "={{ $json.text }}",
+        "replyMarkup": "none",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "5ef11ad3-4801-49ee-b888-3c3829145092",
+      "name": "Notify Manager In Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4992,
+        464
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## Zadarma → Deepgram → Claude → Zoho → Telegram\n1. Zadarma sends NOTIFY_END / NOTIFY_OUT_END here (GET with zd_echo = URL check).\n2. Only answered, recorded calls ≥5 s go on. Wait 60 s for the recording.\n3. **Fill your Zadarma key + secret in \"Zadarma Config\".**\n4. Deepgram nova-2, language uk, diarize.\n5. Zoho token cached ~55 min, refreshed via Self Client refresh token.\n6. Lead matched by last 9 digits of phone, else created.\n7. Claude (OpenRouter) → structured JSON → AI fields + transcript note + Telegram.",
+        "height": 300,
+        "width": 760,
+        "color": 4
+      },
+      "id": "a3b4c9f3-7e46-4806-998b-9ecf5f45d053",
+      "name": "Sticky Note c3653dbf",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1632,
+        -880
+      ]
+    }
+  ],
+  "connections": {
+    "Zadarma URL Check (GET)": {
+      "main": [
+        [
+          {
+            "node": "Return zd_echo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zadarma Call Event (POST)": {
+      "main": [
+        [
+          {
+            "node": "Only Answered Recorded Calls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only Answered Recorded Calls": {
+      "main": [
+        [
+          {
+            "node": "Normalize Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Call": {
+      "main": [
+        [
+          {
+            "node": "Wait For Recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait For Recording": {
+      "main": [
+        [
+          {
+            "node": "Zadarma Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zadarma Config": {
+      "main": [
+        [
+          {
+            "node": "Sign Zadarma API Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign Zadarma API Request": {
+      "main": [
+        [
+          {
+            "node": "Get Recording Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Recording Link": {
+      "main": [
+        [
+          {
+            "node": "Deepgram Transcribe (uk)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deepgram Transcribe (uk)": {
+      "main": [
+        [
+          {
+            "node": "Build Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Transcript": {
+      "main": [
+        [
+          {
+            "node": "Has Speech?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Speech?": {
+      "main": [
+        [
+          {
+            "node": "Check Token Cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Token Cache": {
+      "main": [
+        [
+          {
+            "node": "Token Still Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Still Valid?": {
+      "main": [
+        [
+          {
+            "node": "Use Zoho Token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refresh Zoho Access Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use Zoho Token": {
+      "main": [
+        [
+          {
+            "node": "Get Recent Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refresh Zoho Access Token": {
+      "main": [
+        [
+          {
+            "node": "Save Token To Cache",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Token To Cache": {
+      "main": [
+        [
+          {
+            "node": "Use Zoho Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Recent Leads": {
+      "main": [
+        [
+          {
+            "node": "Match Lead By Phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Lead By Phone": {
+      "main": [
+        [
+          {
+            "node": "Lead Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Exists?": {
+      "main": [
+        [
+          {
+            "node": "Lead Context",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Lead In Zoho",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Context": {
+      "main": [
+        [
+          {
+            "node": "Claude Call Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Lead In Zoho": {
+      "main": [
+        [
+          {
+            "node": "Lead Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Call Analysis": {
+      "main": [
+        [
+          {
+            "node": "Write AI Fields To Lead",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Add Transcript Note",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Format Telegram Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude (OpenRouter)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Claude Call Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Analysis Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Claude Call Analysis",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Telegram Message": {
+      "main": [
+        [
+          {
+            "node": "Notify Manager In Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
